@@ -37,6 +37,9 @@ constexpr uint32_t kCapabilitiesMask =
 constexpr uint32_t kOpenLibraryCapabilities =
         GPS_CAPABILITY_MSB | GPS_CAPABILITY_MEASUREMENTS | GPS_CAPABILITY_NAV_MESSAGES;
 
+// Not in gps.h: what the interface of today can say about it
+constexpr int32_t kOpenLibraryExtra = IGnssCallback::CAPABILITY_ACCUMULATED_DELTA_RANGE;
+
 bool sOpenLibrary = false;
 
 // open-exynos-gnss adds the accuracies that the legacy structure has no place for, and says so with
@@ -159,6 +162,25 @@ std::shared_ptr<IGnssCallback> Gnss::callback() {
     return sCallback;
 }
 
+// The signals the radio receives: one of each system
+static void reportSignals(const std::shared_ptr<IGnssCallback>& cb) {
+    if (!sOpenLibrary) return;
+    const auto signal = [](GnssConstellationType constellation, double frequency,
+                           const char* code) {
+        GnssSignalType s;
+        s.constellation = constellation;
+        s.carrierFrequencyHz = frequency;
+        s.codeType = code;
+        return s;
+    };
+    cb->gnssSetSignalTypeCapabilitiesCb({
+            signal(GnssConstellationType::GPS, 1575.42e6, GnssSignalType::CODE_TYPE_C),
+            signal(GnssConstellationType::GLONASS, 1602e6, GnssSignalType::CODE_TYPE_C),
+            signal(GnssConstellationType::BEIDOU, 1561.098e6, GnssSignalType::CODE_TYPE_I),
+            signal(GnssConstellationType::GALILEO, 1575.42e6, GnssSignalType::CODE_TYPE_C),
+    });
+}
+
 void Gnss::reportCapabilitiesAndInfo(const std::shared_ptr<IGnssCallback>& cb) {
     int32_t capabilities, year;
     {
@@ -167,6 +189,7 @@ void Gnss::reportCapabilitiesAndInfo(const std::shared_ptr<IGnssCallback>& cb) {
         year = sYearOfHw;
     }
     cb->gnssSetCapabilitiesCb(capabilities);
+    reportSignals(cb);
     if (year != 0) {
         cb->gnssSetSystemInfoCb({.yearOfHw = year, .name = chipName()});
     }
@@ -522,12 +545,15 @@ void Gnss::setCapabilitiesCb(uint32_t capabilities) {
     std::shared_ptr<IGnssCallback> cb;
     {
         std::lock_guard<std::mutex> lock(sMutex);
-        sCapabilities = static_cast<int32_t>(capabilities & mask);
+        sCapabilities = static_cast<int32_t>(capabilities & mask) |
+                        (sOpenLibrary ? kOpenLibraryExtra : 0);
         cb = sCallback;
     }
     LOG(INFO) << "legacy capabilities 0x" << std::hex << capabilities << ", declared 0x"
               << (capabilities & mask);
-    if (cb != nullptr) cb->gnssSetCapabilitiesCb(capabilities & mask);
+    if (cb == nullptr) return;
+    cb->gnssSetCapabilitiesCb(sCapabilities);
+    reportSignals(cb);
 }
 
 void Gnss::acquireWakelockCb() {
