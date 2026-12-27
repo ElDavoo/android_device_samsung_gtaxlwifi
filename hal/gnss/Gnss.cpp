@@ -178,6 +178,7 @@ static void reportSignals(const std::shared_ptr<IGnssCallback>& cb) {
             signal(GnssConstellationType::GLONASS, 1602e6, GnssSignalType::CODE_TYPE_C),
             signal(GnssConstellationType::BEIDOU, 1561.098e6, GnssSignalType::CODE_TYPE_I),
             signal(GnssConstellationType::GALILEO, 1575.42e6, GnssSignalType::CODE_TYPE_C),
+            signal(GnssConstellationType::SBAS, 1575.42e6, GnssSignalType::CODE_TYPE_C),
     });
 }
 
