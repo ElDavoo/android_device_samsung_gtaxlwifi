@@ -179,6 +179,8 @@ static void reportSignals(const std::shared_ptr<IGnssCallback>& cb) {
             signal(GnssConstellationType::BEIDOU, 1561.098e6, GnssSignalType::CODE_TYPE_I),
             signal(GnssConstellationType::GALILEO, 1575.42e6, GnssSignalType::CODE_TYPE_C),
             signal(GnssConstellationType::SBAS, 1575.42e6, GnssSignalType::CODE_TYPE_C),
+            signal(GnssConstellationType::QZSS, 1575.42e6, GnssSignalType::CODE_TYPE_C),
+            signal(GnssConstellationType::IRNSS, 1575.42e6, GnssSignalType::CODE_TYPE_P),
     });
 }
 
@@ -824,9 +826,14 @@ void GnssMeasurements::measurementCb(::GnssData* data) {
         o.svid = m.svid;
         o.signalType.constellation = static_cast<GnssConstellationType>(m.constellation);
         o.signalType.carrierFrequencyHz = m.carrier_frequency_hz;
-        o.signalType.codeType = m.constellation == GNSS_CONSTELLATION_BEIDOU
-                                        ? GnssSignalType::CODE_TYPE_I
-                                        : GnssSignalType::CODE_TYPE_C;
+        o.signalType.codeType =
+                m.constellation == GNSS_CONSTELLATION_BEIDOU ? GnssSignalType::CODE_TYPE_I
+                // the pilot of L1 SPS, and L1S of QZSS
+                : o.signalType.constellation == GnssConstellationType::IRNSS
+                        ? GnssSignalType::CODE_TYPE_P
+                : m.constellation == GNSS_CONSTELLATION_SBAS && m.svid >= 183
+                        ? GnssSignalType::CODE_TYPE_Z
+                        : GnssSignalType::CODE_TYPE_C;
         o.flags = m.flags & GNSS_MEASUREMENT_HAS_CARRIER_FREQUENCY;
         o.timeOffsetNs = m.time_offset_ns;
         o.state = static_cast<int32_t>(m.state);
