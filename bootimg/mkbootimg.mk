@@ -23,7 +23,8 @@ GTAXL_CMDLINE := $(GTAXL_DT_DIR)/cmdline.txt
 GTAXL_RECOVERY_CMDLINE_FILE := $(GTAXL_DT_DIR)/recovery-cmdline.txt
 GTAXL_DTC := $(HOST_OUT_EXECUTABLES)/dtc
 # KERNEL_OUT is not defined yet at this point
-GTAXL_DTB := $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/arch/arm64/boot/dts/exynos/exynos7870-gtaxlwifi-decon.dtb
+GTAXL_DTB_NAME ?= exynos7870-gtaxlwifi-decon
+GTAXL_DTB := $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/arch/arm64/boot/dts/exynos/$(GTAXL_DTB_NAME).dtb
 GTAXL_LZ4 := $(HOST_OUT_EXECUTABLES)/lz4
 # The kernel build writes the DTB along with the Image: declare it, so that
 # a device tree change alone rebuilds the images

@@ -113,7 +113,11 @@ PRODUCT_PACKAGES += \
     libcamera_ipa_simple_sr259.yaml
 
 # Proprietary
+ifeq ($(GTAXL_VARIANT),lte)
+$(call inherit-product-if-exists, vendor/samsung/gtaxllte/gtaxllte-vendor.mk)
+else
 $(call inherit-product, vendor/samsung/gtaxlwifi/gtaxlwifi-vendor.mk)
+endif
 
 # Characteristics
 PRODUCT_CHARACTERISTICS := tablet
@@ -169,6 +173,8 @@ PRODUCT_PACKAGES += \
 PRODUCT_VENDOR_PROPERTIES += \
     wifi.direct.interface=p2p-dev-wlan0
 
+# The LTE model (device/samsung/gtaxllte) has another GPS, and no closed files
+ifneq ($(GTAXL_VARIANT),lte)
 # GPS: Broadcom BCM4752 on ttySAC0, driven by the proprietary gpsd.
 # gtaxl-gps-rfkill.sh links the power control gpsd uses; the chip starts
 # off until gpsd needs it.
@@ -184,6 +190,7 @@ PRODUCT_COPY_FILES += \
 # DRM: Widevine L3 (proprietary service, see proprietary-files.txt)
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/rootdir/etc/init/android.hardware.drm-service.widevine.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.drm-service.widevine.rc
+endif
 
 # Overlays
 PRODUCT_PACKAGE_OVERLAYS += \
