@@ -484,6 +484,7 @@ static double carrierFrequency(GnssConstellationType constellation, int svid) {
         case GnssConstellationType::QZSS:
         case GnssConstellationType::SBAS:
         case GnssConstellationType::GALILEO:
+        case GnssConstellationType::IRNSS:
             return 1575.42e6;
         case GnssConstellationType::BEIDOU:
             return 1561.098e6;
