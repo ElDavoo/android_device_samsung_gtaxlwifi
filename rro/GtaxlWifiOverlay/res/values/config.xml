@@ -8,10 +8,10 @@
     <bool name="config_wifi_background_scan_support">true</bool>
     <bool name="config_wifi5ghzSupport">true</bool>
 
-    <!-- No MAC randomization in the firmware for connected, P2P and AP
-         interfaces; open networks still get a non-persistent one -->
-    <bool name="config_wifi_connected_mac_randomization_supported">false</bool>
+    <!-- Random addresses for each network and for the hotspot: the driver sets
+         whatever address the interface gets. Not tried for Wi-Fi Direct -->
+    <bool name="config_wifi_connected_mac_randomization_supported">true</bool>
     <bool name="config_wifi_p2p_mac_randomization_supported">false</bool>
-    <bool name="config_wifi_ap_mac_randomization_supported">false</bool>
+    <bool name="config_wifi_ap_mac_randomization_supported">true</bool>
     <bool name="config_wifiAllowNonPersistentMacRandomizationOnOpenSsids">true</bool>
 </resources>
