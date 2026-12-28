@@ -38,7 +38,9 @@ constexpr uint32_t kOpenLibraryCapabilities =
         GPS_CAPABILITY_MSB | GPS_CAPABILITY_MEASUREMENTS | GPS_CAPABILITY_NAV_MESSAGES;
 
 // Not in gps.h: what the interface of today can say about it
-constexpr int32_t kOpenLibraryExtra = IGnssCallback::CAPABILITY_ACCUMULATED_DELTA_RANGE;
+constexpr int32_t kOpenLibraryExtra =
+        static_cast<int32_t>(IGnssCallback::CAPABILITY_ACCUMULATED_DELTA_RANGE) |
+        static_cast<int32_t>(IGnssCallback::CAPABILITY_ANTENNA_INFO);
 
 bool sOpenLibrary = false;
 
@@ -383,8 +385,39 @@ ndk::ScopedAStatus Gnss::getExtensionGnssVisibilityControl(
         std::shared_ptr<visibility_control::IGnssVisibilityControl>*) {
     return unsupported();
 }
-ndk::ScopedAStatus Gnss::getExtensionGnssAntennaInfo(std::shared_ptr<IGnssAntennaInfo>*) {
-    return unsupported();
+ndk::ScopedAStatus Gnss::getExtensionGnssAntennaInfo(
+        std::shared_ptr<IGnssAntennaInfo>* _aidl_return) {
+    if (!sOpenLibrary) return unsupported();
+    *_aidl_return = ndk::SharedRefBase::make<GnssAntenna>();
+    return ndk::ScopedAStatus::ok();
+}
+
+// The GPS antenna of the SM-T585, the only model with that library: Samsung's diagram in the SAR
+// report of the FCC filing A3LSMT585 has it in the top right corner, the photos of the inside give
+// the place. In Android's coordinates: millimetres from the middle of the screen, x to the right,
+// y to the top, z towards the viewer. Where in the antenna its phase centre lies is not known,
+// hence the uncertainties, and there are no tables of corrections.
+ndk::ScopedAStatus GnssAntenna::setCallback(
+        const std::shared_ptr<IGnssAntennaInfoCallback>& callback) {
+    if (callback == nullptr) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+    std::vector<IGnssAntennaInfoCallback::GnssAntennaInfo> infos;
+    // one antenna for L1/E1, BeiDou B1I and GLONASS L1
+    for (int64_t frequency : {1575420000LL, 1561098000LL, 1602000000LL}) {
+        IGnssAntennaInfoCallback::GnssAntennaInfo info;
+        info.carrierFrequencyHz = frequency;
+        auto& offset = info.phaseCenterOffsetCoordinateMillimeters;
+        offset.x = 65;
+        offset.y = 118;
+        offset.z = -7;
+        offset.xUncertainty = offset.yUncertainty = 10;
+        offset.zUncertainty = 5;
+        infos.push_back(info);
+    }
+    return callback->gnssAntennaInfoCb(infos);
+}
+
+ndk::ScopedAStatus GnssAntenna::close() {
+    return ndk::ScopedAStatus::ok();
 }
 ndk::ScopedAStatus Gnss::getExtensionMeasurementCorrections(
         std::shared_ptr<measurement_corrections::IMeasurementCorrectionsInterface>*) {

@@ -6,6 +6,7 @@
 #pragma once
 
 #include <aidl/android/hardware/gnss/BnGnss.h>
+#include <aidl/android/hardware/gnss/BnGnssAntennaInfo.h>
 #include <aidl/android/hardware/gnss/BnGnssMeasurementInterface.h>
 #include <aidl/android/hardware/gnss/BnGnssNavigationMessageInterface.h>
 #include <aidl/android/hardware/gnss/BnGnssPsds.h>
@@ -86,6 +87,14 @@ class GnssNavigationMessages : public BnGnssNavigationMessageInterface {
     const GpsNavigationMessageInterface* mLegacy;
     std::mutex mLegacyMutex;
     bool mActive = false;
+};
+
+// Where the antenna is: the framework asks for it, it never changes
+class GnssAntenna : public BnGnssAntennaInfo {
+  public:
+    ndk::ScopedAStatus setCallback(
+            const std::shared_ptr<IGnssAntennaInfoCallback>& callback) override;
+    ndk::ScopedAStatus close() override;
 };
 
 /*
