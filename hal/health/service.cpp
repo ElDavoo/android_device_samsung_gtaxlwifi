@@ -33,6 +33,7 @@ int main(int argc, char** argv) {
     }
 
     LOG(INFO) << "Starting health HAL.";
+    binder->StayAwakeForUsb();
     auto hal_health_loop = std::make_shared<HalHealthLoop>(binder, binder);
     return hal_health_loop->StartLoop();
 }

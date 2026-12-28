@@ -16,6 +16,11 @@ namespace {
 
 constexpr const char* kChargerInputCurrentLimit =
         "/sys/class/power_supply/sm5703-charger/input_current_limit";
+constexpr const char* kChargerUsbType = "/sys/class/power_supply/sm5703-charger/usb_type";
+
+constexpr const char* kWakeLock = "/sys/power/wake_lock";
+constexpr const char* kWakeUnlock = "/sys/power/wake_unlock";
+constexpr const char* kUsbWakeLockName = "gtaxl_usb";
 
 // Longest spurious unplug seen is ~2.4 s
 constexpr std::chrono::milliseconds kUnpluggedDebounce{5000};
@@ -64,6 +69,7 @@ int GtaxlHealth::OnPrepareToWait() {
 
 void GtaxlHealth::UpdateHealthInfo(HealthInfo* health_info) {
     const bool online = health_info->chargerAcOnline || health_info->chargerUsbOnline;
+    if (stay_awake_for_usb_) UpdateUsbWakeLock(online);
     if (!online || health_info->maxChargingCurrentMicroamps > 0) return;
 
     std::string limit;
@@ -72,6 +78,27 @@ void GtaxlHealth::UpdateHealthInfo(HealthInfo* health_info) {
         ::android::base::ParseInt(::android::base::Trim(limit), &microamps, 1)) {
         health_info->maxChargingCurrentMicroamps = microamps;
     }
+}
+
+void GtaxlHealth::UpdateUsbWakeLock(bool online) {
+    // The type in use is in brackets. SDP and CDP are ports of a computer or
+    // hub, DCP is a wall charger.
+    std::string type;
+    const bool computer = online && ::android::base::ReadFileToString(kChargerUsbType, &type) &&
+                          (type.find("[SDP]") != std::string::npos ||
+                           type.find("[CDP]") != std::string::npos);
+    // The kernel keeps the lock when this service dies: the first call always
+    // writes, so that a restart cannot leave it behind.
+    if (usb_wake_lock_ == computer) return;
+
+    if (!::android::base::WriteStringToFile(kUsbWakeLockName, computer ? kWakeLock : kWakeUnlock)) {
+        // Unlocking fails with EINVAL if there is no such lock yet
+        if (computer || errno != EINVAL) {
+            PLOG(ERROR) << "cannot " << (computer ? "take" : "release") << " the USB wake lock";
+            return;
+        }
+    }
+    usb_wake_lock_ = computer;
 }
 
 bool GtaxlChargerCallback::ChargerIsOnline() {

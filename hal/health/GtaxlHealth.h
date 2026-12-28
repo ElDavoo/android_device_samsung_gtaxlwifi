@@ -26,6 +26,11 @@ class GtaxlHealth : public Health {
     // An unplug counts only after kUnpluggedDebounce without power.
     bool DebouncedChargerOnline(bool online);
 
+    // Suspend turns the USB controller off, and the disconnect wakes the
+    // tablet again: with the screen off, a computer loses it every few
+    // seconds. Stay awake for as long as one is connected.
+    void StayAwakeForUsb() { stay_awake_for_usb_ = true; }
+
     // No event arrives when the debounce expires: wake up for it.
     int OnPrepareToWait() override;
 
@@ -36,6 +41,11 @@ class GtaxlHealth : public Health {
 
   private:
     using Clock = std::chrono::steady_clock;
+
+    void UpdateUsbWakeLock(bool online);
+
+    bool stay_awake_for_usb_ = false;
+    std::optional<bool> usb_wake_lock_;
 
     bool seen_online_ = false;
     std::optional<Clock::time_point> unplugged_since_;

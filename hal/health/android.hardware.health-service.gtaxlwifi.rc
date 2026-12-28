@@ -6,7 +6,7 @@
 service vendor.health-default /vendor/bin/hw/android.hardware.health-service.gtaxlwifi
     class hal
     user system
-    group system
+    group system wakelock
     capabilities WAKE_ALARM BLOCK_SUSPEND
     file /dev/kmsg w
 
