@@ -17,8 +17,10 @@ TARGET_MEDIA_C2_HAL := v4l2_codec2
 TARGET_MINIGBM_UPSTREAM_ENABLE_GBM_MESA_DRIVER := true
 TARGET_POWER_HAL := perfmgr-lineage
 TARGET_THERMAL_HAL := linaro-libpm
-# The Wi-Fi variant has no vibration motor
+# The Wi-Fi variant has no vibration motor, the LTE one has one
+ifneq ($(GTAXL_VARIANT),lte)
 TARGET_HAS_VIBRATOR := false
+endif
 # Suspend is s2idle only. Wi-Fi stays associated through it (WoWLAN "any",
 # set by wpa_supplicant from the overlay below); a frame arriving while
 # suspended does not wake the system, it is delivered on the next wakeup.
